@@ -1,0 +1,29 @@
+name: Installer Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-and-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out installer
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate bootstrap shell syntax
+        run: bash -n install.sh
+      - name: Validate Python syntax
+        run: python -m py_compile arci.py
+      - name: Validate CLI help and version
+        run: |
+          python arci.py --help
+          python arci.py --version
