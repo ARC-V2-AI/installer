@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 def attach_terminal_input() -> None:
@@ -17,7 +18,7 @@ def attach_terminal_input() -> None:
     except OSError:
         pass
 
-CORE_REPOSITORY = "https://github.com/ARC-V2-AI/ARC-V2-Core.git"
+CORE_REPOSITORY = "https://github.com/ARC-V2-AI/core.git"
 CORE_DIRECTORY = "ARC-V2-Core"
 
 INSTALL_COMMANDS = {
@@ -26,21 +27,6 @@ INSTALL_COMMANDS = {
     "pacman": ["sudo", "pacman", "-S", "--needed", "--noconfirm"],
     "zypper": ["sudo", "zypper", "install", "-y"],
 }
-
-CORE_COMPONENTS = [
-    {
-        "name": "Inference Runtime",
-        "source": "https://github.com/ARC-V2-AI/inference-runtime.git",
-        "description": "Local model inference backend for ARC.",
-        "notes": [
-            "Provides the local inference endpoint.",
-            "A supported inference model must be configured separately.",
-        ],
-    },
-
-    # Add future ARC components here.
-]
-
 
 # ---------------------------------------------------------------------------
 # Terminal interface
@@ -96,71 +82,6 @@ def warning(message: str) -> None:
 
 def error(message: str) -> None:
     print(f"{paint('[FAIL]', 'error', 'bold')}    {message}", file=sys.stderr)
-
-def select_components() -> list[dict]:
-    if not CORE_COMPONENTS:
-        return []
-
-    if not sys.stdin.isatty():
-        warning("Non-interactive terminal. Skipping optional components.")
-        return []
-
-    section("Optional ARC Components")
-
-    print("Select the components you want to install:\n")
-
-    for index, component in enumerate(CORE_COMPONENTS, start=1):
-        print(f"  [ ] {index}. {component['name']}")
-        print(f"      {paint(component['description'], 'muted')}")
-
-        for note in component.get("notes", []):
-            print(f"      {paint('Note:', 'warning')} {note}")
-
-        print()
-
-    while True:
-        selection = input(
-            "Select components (numbers separated by commas, "
-            "'all', or Enter to skip): "
-        ).strip().lower()
-
-        if not selection:
-            return []
-
-        if selection == "all":
-            selected = CORE_COMPONENTS.copy()
-            break
-
-        try:
-            indices = {
-                int(value.strip()) - 1
-                for value in selection.split(",")
-            }
-
-            if any(
-                index < 0 or index >= len(CORE_COMPONENTS)
-                for index in indices
-            ):
-                raise ValueError
-
-            selected = [
-                component
-                for index, component in enumerate(CORE_COMPONENTS)
-                if index in indices
-            ]
-
-            break
-
-        except ValueError:
-            warning("Invalid selection. Enter valid component numbers.")
-
-    print("\nSelected components:")
-
-    for component in selected:
-        success(component["name"])
-
-    return selected
-
 
 # ---------------------------------------------------------------------------
 # System utilities
@@ -273,12 +194,35 @@ def install_uv(automatic_deps: bool) -> None:
 
     ensure_dependency("curl", automatic_deps)
 
-    info("Running the official uv installer...")
+    info("Downloading the official uv installer over HTTPS...")
 
-    run_command(
-        ["sh", "-c", "curl -LsSf https://astral.sh/uv/install.sh | sh"],
-        show_output=True,
-    )
+    with tempfile.TemporaryDirectory(prefix="arc-uv-installer-") as directory:
+        installer = Path(directory) / "uv-install.sh"
+        run_command(
+            [
+                "curl",
+                "--fail",
+                "--silent",
+                "--show-error",
+                "--location",
+                "--retry",
+                "3",
+                "--connect-timeout",
+                "15",
+                "--proto",
+                "=https",
+                "--tlsv1.2",
+                "--output",
+                str(installer),
+                "https://astral.sh/uv/install.sh",
+            ],
+            show_output=True,
+        )
+        if not installer.is_file() or installer.stat().st_size == 0:
+            raise RuntimeError("The downloaded uv installer is empty or missing.")
+
+        info("Running the downloaded uv installer...")
+        run_command(["sh", str(installer)], show_output=True)
 
     # The installer normally places uv in ~/.local/bin.
     add_to_path(Path.home() / ".local" / "bin")
@@ -291,34 +235,24 @@ def install_uv(automatic_deps: bool) -> None:
     success("uv is ready")
 
 
-def install_components(
-    components: list[dict],
+def install_registry_services(
     development: bool,
+    cwd: str | Path | None = None,
 ) -> None:
-    if not components:
-        info("No optional components selected.")
-        return
+    """Offer the services published in the official ARC Registry.
 
-    section("Installing ARC Components")
+    The registry is the single source of truth for available services. Core
+    owns discovery, dependency resolution, metadata validation and installation.
+    """
+    section("Official ARC Service Catalog")
+    info("Loading services from the official ARC Registry...")
 
-    arc_command = (
-        ["uv", "run", "arc"]
-        if development
-        else ["arc"]
+    arc_command = ["uv", "run", "arc"] if development else ["arc"]
+    run_command(
+        [*arc_command, "list", "--native", "--autofix"],
+        cwd=cwd,
+        show_output=True,
     )
-
-    for component in components:
-        info(f"Installing {component['name']}...")
-
-        command = [
-            *arc_command,
-            "install",
-            component["source"],
-        ]
-
-        run_command(command, show_output=True)
-
-        success(f"{component['name']} installed")
 
 
 
@@ -518,21 +452,16 @@ def main() -> int:
         production_install_core()
 
 
-    # Optional component installation
-    components = select_components()
-
-    install_components(
-        components,
+    # Discover and optionally install every service published in the
+    # official Registry. The catalogue is owned by Core, not duplicated here.
+    core_directory = Path.cwd() / CORE_DIRECTORY if args.development else None
+    install_registry_services(
         development=args.development,
+        cwd=core_directory,
     )
-
 
     # First ARC Core startup
-    run_first_start(
-        cwd=Path.cwd() / CORE_DIRECTORY
-        if args.development
-        else None
-    )
+    run_first_start(cwd=core_directory)
 
 
 if __name__ == "__main__":
