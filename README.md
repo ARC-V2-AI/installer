@@ -103,7 +103,7 @@ python arci.py --help
 python arci.py --version
 ```
 
-ARCI currently reports version `0.1.2`. The bootstrap and Python installer should be changed together when their options, download source, or handoff contract changes.
+ARCI currently reports version `0.1.3`. The bootstrap and Python installer should be changed together when their options, download source, or handoff contract changes.
 
 ## Related projects
 
