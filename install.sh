@@ -11,6 +11,7 @@ readonly ARCI_URL="https://raw.githubusercontent.com/ARC-V2-AI/installer/main/ar
 DEVELOPMENT=0
 MODE_SET=0
 AUTOMATIC_DEPS=0
+MINIMAL=0
 ASSUME_YES=0
 NO_COLOR=0
 
@@ -25,6 +26,7 @@ Options:
   --development       Install ARC Core as a development checkout.
   --production        Install ARC Core as a uv user tool (default).
   --automatic-deps    Automatically install missing system dependencies.
+  --minimal           Skip optional Core features, including the desktop tray.
   --yes               Skip installer confirmation prompts.
   --no-color          Disable installer colors.
   -h, --help          Show this help.
@@ -55,6 +57,9 @@ for arg in "$@"; do
             ;;
         --automatic-deps)
             AUTOMATIC_DEPS=1
+            ;;
+        --minimal)
+            MINIMAL=1
             ;;
         --yes)
             ASSUME_YES=1
@@ -156,6 +161,9 @@ if [[ "$DEVELOPMENT" -eq 1 ]]; then
 fi
 if [[ "$AUTOMATIC_DEPS" -eq 1 ]]; then
     installer_args+=(--automatic-deps)
+fi
+if [[ "$MINIMAL" -eq 1 ]]; then
+    installer_args+=(--minimal)
 fi
 if [[ "$ASSUME_YES" -eq 1 ]]; then
     installer_args+=(--yes)
