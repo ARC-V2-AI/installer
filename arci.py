@@ -1,4 +1,4 @@
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 import argparse
 import os
@@ -19,6 +19,7 @@ def attach_terminal_input() -> None:
         pass
 
 CORE_REPOSITORY = "https://github.com/ARC-V2-AI/core.git"
+CORE_PACKAGE_NAME = "arc-v2-core"
 CORE_DIRECTORY = "ARC-V2-Core"
 
 INSTALL_COMMANDS = {
@@ -313,9 +314,15 @@ def production_install_core(*, minimal: bool = False) -> None:
     section("Installing ARC Core")
 
     install_command = ["uv", "tool", "install"]
-    if not minimal:
-        install_command.extend(["--extra", "tray"])
-    install_command.append(f"git+{CORE_REPOSITORY}")
+    if minimal:
+        package_requirement = f"git+{CORE_REPOSITORY}"
+    else:
+        # uv tool install does not support --extra. Request the project's
+        # optional dependency using a PEP 508 direct-reference requirement.
+        package_requirement = (
+            f"{CORE_PACKAGE_NAME}[tray] @ git+{CORE_REPOSITORY}"
+        )
+    install_command.append(package_requirement)
     run_command(install_command, show_output=True)
 
     success("ARC Core installed as a uv tool")
