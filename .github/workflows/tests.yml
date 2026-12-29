@@ -27,3 +27,5 @@ jobs:
         run: |
           python arci.py --help
           python arci.py --version
+          python arci.py --help | grep -q -- '--minimal'
+          bash install.sh --help | grep -q -- '--minimal'
