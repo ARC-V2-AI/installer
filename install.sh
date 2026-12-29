@@ -35,6 +35,7 @@ Examples:
   curl -fsSL https://raw.githubusercontent.com/ARC-V2-AI/installer/main/install.sh | bash
   curl -fsSL https://raw.githubusercontent.com/ARC-V2-AI/installer/main/install.sh | bash -s -- --development
   curl -fsSL https://raw.githubusercontent.com/ARC-V2-AI/installer/main/install.sh | bash -s -- --automatic-deps --yes
+  curl -fsSL https://raw.githubusercontent.com/ARC-V2-AI/installer/main/install.sh | bash -s -- --minimal
 USAGE
 }
 
