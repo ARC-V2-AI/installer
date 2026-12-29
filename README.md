@@ -44,6 +44,9 @@ bash install.sh --automatic-deps
 # Minimal install (no tray or optional Core extras)
 bash install.sh --minimal
 
+# Direct Python installer equivalent
+python arci.py --minimal
+
 # Non-interactive minimal installation
 bash install.sh --automatic-deps --minimal --yes
 ```
