@@ -27,6 +27,8 @@ The interactive bootstrap offers:
 1. **User / Production** — install ARC Core as a `uv` tool.
 2. **Development** — clone ARC Core into the current working directory and install its development dependencies.
 
+The default installation includes the ARC system tray and its Qt dependency. Other optional Core extras remain excluded unless explicitly selected by the user. Use `--minimal` to skip all optional Core extras, including the tray. This can be useful on headless servers.
+
 It also asks whether missing system dependencies should be installed automatically. This can require `sudo`.
 
 ```bash
@@ -39,8 +41,14 @@ bash install.sh --development
 # Install missing system dependencies automatically
 bash install.sh --automatic-deps
 
-# Non-interactive Core installation (no optional service selection)
-bash install.sh --automatic-deps --yes
+# Minimal install (no tray or optional Core extras)
+bash install.sh --minimal
+
+# Direct Python installer equivalent
+python arci.py --minimal
+
+# Non-interactive minimal installation
+bash install.sh --automatic-deps --minimal --yes
 ```
 
 ## Requirements
@@ -95,7 +103,7 @@ python arci.py --help
 python arci.py --version
 ```
 
-ARCI currently reports version `0.1.1`. The bootstrap and Python installer should be changed together when their options, download source, or handoff contract changes.
+ARCI currently reports version `0.1.2`. The bootstrap and Python installer should be changed together when their options, download source, or handoff contract changes.
 
 ## Related projects
 

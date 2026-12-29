@@ -1,4 +1,4 @@
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 import argparse
 import os
@@ -275,7 +275,7 @@ def run_first_start(cwd: str | Path | None = None) -> None:
     run_command(command, cwd=cwd, show_output=True)
 
 
-def dev_install_core() -> None:
+def dev_install_core(*, minimal: bool = False) -> None:
     target = Path.cwd() / CORE_DIRECTORY
 
     if target.exists() or target.is_symlink():
@@ -296,8 +296,11 @@ def dev_install_core() -> None:
 
     section("Installing project dependencies")
 
+    sync_command = ["uv", "sync"]
+    if not minimal:
+        sync_command.extend(["--extra", "tray"])
     run_command(
-        ["uv", "sync"],
+        sync_command,
         cwd=target,
         show_output=True,
     )
@@ -306,13 +309,14 @@ def dev_install_core() -> None:
     success("Development installation completed")
 
 
-def production_install_core() -> None:
+def production_install_core(*, minimal: bool = False) -> None:
     section("Installing ARC Core")
 
-    run_command(
-        ["uv", "tool", "install", f"git+{CORE_REPOSITORY}"],
-        show_output=True,
-    )
+    install_command = ["uv", "tool", "install"]
+    if not minimal:
+        install_command.extend(["--extra", "tray"])
+    install_command.append(f"git+{CORE_REPOSITORY}")
+    run_command(install_command, show_output=True)
 
     success("ARC Core installed as a uv tool")
 
@@ -385,6 +389,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument(
+        "--minimal",
+        action="store_true",
+        help="Skip optional ARC Core features, including the desktop tray.",
+    )
+
+    parser.add_argument(
         "-y", "--yes",
         action="store_true",
         help="Skip interactive confirmation prompts.",
@@ -434,6 +444,11 @@ def main() -> int:
 
     ensure_dependency("git", args.automatic_deps)
 
+    if args.minimal:
+        info("Minimal mode: optional Core features will be skipped.")
+    else:
+        info("Default mode: installing ARC Core with the desktop tray.")
+
     if args.development:
         target = Path.cwd() / CORE_DIRECTORY
 
@@ -446,10 +461,10 @@ def main() -> int:
             warning("Installation cancelled")
             return 0
 
-        dev_install_core()
+        dev_install_core(minimal=args.minimal)
 
     else:
-        production_install_core()
+        production_install_core(minimal=args.minimal)
 
 
     # Discover and optionally install every service published in the
